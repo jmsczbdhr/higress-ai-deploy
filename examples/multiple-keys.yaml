@@ -1,0 +1,65 @@
+# 多 API Key 轮询配置示例
+# 当单 Key 遇到限流时，多个 Key 自动负载均衡提高可用性
+
+apiVersion: v1
+kind: Secret
+metadata:
+  name: openai-keys
+type: Opaque
+data:
+  key1: <base64-key-1>
+  key2: <base64-key-2>
+  key3: <base64-key-3>
+---
+apiVersion: ai.higress.io/v1alpha1
+kind: AIProvider
+metadata:
+  name: openai-multi-key
+spec:
+  type: openai
+  openai:
+    # 多个 API Key，自动轮询
+    apiKeys:
+      - secretRef:
+          name: openai-keys
+          key: key1
+      - secretRef:
+          name: openai-keys
+          key: key2
+      - secretRef:
+          name: openai-keys
+          key: key3
+    # 负载均衡策略: round_robin, random, least_request
+    loadBalance: round_robin
+    # 故障转移：重试次数
+    retryOnFailure:
+      maxRetries: 2
+---
+apiVersion: ai.higress.io/v1alpha1
+kind: AIRoute
+metadata:
+  name: openai-multi-key
+spec:
+  match:
+    - path:
+        prefix: /v1
+  provider:
+    name: openai-multi-key
+  # 限流配置：每分钟最多 10000 tokens
+  rateLimit:
+    tokensPerMinute: 10000
+---
+apiVersion: networking.higress.io/v1
+kind: Mcp
+metadata:
+  name: openai-multi-key
+spec:
+  domain: "*"
+  http:
+    matchRules:
+      - path:
+          prefix: /v1
+        backend:
+          service:
+            name: ai-gateway
+            port: 80

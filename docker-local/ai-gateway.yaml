@@ -1,0 +1,21 @@
+# Higress AI 网关本地 Docker 运行配置
+# 这个配置演示了如何在本地通过 Docker 运行 AI 网关来兼容 ClaudeCode
+
+providers:
+  - name: anthropic
+    type: anthropic
+    apiKey: "${ANTHROPIC_API_KEY}"  # 在 .env 文件中设置
+
+  - name: openai
+    type: openai
+    apiKey: "${OPENAI_API_KEY}"    # 在 .env 文件中设置
+
+# ClaudeCode 兼容路由
+routes:
+  - match:
+      path:
+        prefix: /v1
+    defaultProvider: anthropic
+    modelRoutes:
+      - modelPrefix: gpt-
+        provider: openai

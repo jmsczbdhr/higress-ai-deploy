@@ -1,0 +1,55 @@
+# OpenAI API 代理配置示例
+# 替换 apiKey 为你的 OpenAI API Key 后执行 kubectl apply -f openai-proxy.yaml
+
+apiVersion: v1
+kind: Secret
+metadata:
+  name: openai-secret
+type: Opaque
+data:
+  # echo -n "sk-xxx" | base64
+  apiKey: <base64-encoded-api-key>  # 替换为你的 API Key base64 编码
+---
+# AI 提供商配置
+apiVersion: ai.higress.io/v1alpha1
+kind: AIProvider
+metadata:
+  name: openai
+spec:
+  type: openai
+  openai:
+    apiKey:
+      secretRef:
+        name: openai-secret
+        key: apiKey
+    # 如果使用代理，可设置 baseURL
+    # baseURL: https://api.openai.com/v1
+---
+# AI 路由配置
+apiVersion: ai.higress.io/v1alpha1
+kind: AIRoute
+metadata:
+  name: openai
+spec:
+  # 将所有请求匹配到 openai 提供商
+  match:
+    - path:
+        prefix: /v1
+  provider:
+    name: openai
+---
+# 配置 Higress 入口路由
+apiVersion: networking.higress.io/v1
+kind: Mcp
+metadata:
+  name: openai-proxy
+spec:
+  domain: "*"
+  http:
+    matchRules:
+      - path:
+          prefix: /v1
+        backend:
+          service:
+            name: ai-gateway
+            port: 80

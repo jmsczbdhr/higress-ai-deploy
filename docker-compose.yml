@@ -1,0 +1,17 @@
+# Higress AI 网关本地开发测试（Docker Compose）
+# 注意：这仅用于本地开发测试，生产环境请使用 Kubernetes 部署
+
+version: '3.8'
+
+services:
+  higress:
+    image: higress-registry.cn-hangzhou.cr.aliyuncs.com/higress/higress-local:latest
+    ports:
+      - "8080:80"
+      - "8443:443"
+      - "8081:8081"
+    volumes:
+      - ./docker-local/ai-gateway.yaml:/etc/higress/ai-gateway.yaml
+    environment:
+      - ENABLE_AI_GATEWAY=true
+    restart: unless-stopped

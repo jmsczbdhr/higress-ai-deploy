@@ -1,0 +1,86 @@
+# ClaudeCode 兼容配置示例
+# 配置后，ClaudeCode 桌面客户端可以通过 OpenAI 兼容协议访问 Higress AI 网关
+# ClaudeCode 会将请求发送到 Higress，由 Higress 转发到实际的 Anthropic API 或其他模型
+
+# ========== Anthropic 密钥 ==========
+apiVersion: v1
+kind: Secret
+metadata:
+  name: anthropic-secret
+type: Opaque
+data:
+  apiKey: <base64-encoded-anthropic-api-key>
+---
+# ========== AI 提供商配置 - Anthropic ==========
+apiVersion: ai.higress.io/v1alpha1
+kind: AIProvider
+metadata:
+  name: anthropic
+spec:
+  type: anthropic
+  anthropic:
+    apiKey:
+      secretRef:
+        name: anthropic-secret
+        key: apiKey
+---
+# ========== 可选：添加 OpenAI 作为备选 ==========
+apiVersion: v1
+kind: Secret
+metadata:
+  name: openai-secret
+type: Opaque
+data:
+  apiKey: <base64-encoded-openai-api-key>
+---
+apiVersion: ai.higress.io/v1alpha1
+kind: AIProvider
+metadata:
+  name: openai
+spec:
+  type: openai
+  openai:
+    apiKey:
+      secretRef:
+        name: openai-secret
+        key: apiKey
+---
+# ========== AI 路由配置 - ClaudeCode 兼容 ==========
+apiVersion: ai.higress.io/v1alpha1
+kind: AIRoute
+metadata:
+  name: claude-code
+spec:
+  # ClaudeCode 使用 /v1/chat/completions 端点
+  match:
+    - path:
+        prefix: /v1
+  # 默认使用 anthropic，如果模型名以 gpt- 开头则使用 openai
+  defaultProvider: anthropic
+  routes:
+    - match:
+        model:
+          prefix: gpt-
+      provider:
+        name: openai
+    - match:
+        model:
+          prefix: claude
+      provider:
+        name: anthropic
+---
+# ========== Higress 入口配置 ==========
+apiVersion: networking.higress.io/v1
+kind: Mcp
+metadata:
+  name: claude-code-gateway
+spec:
+  domain: "*"
+  http:
+    matchRules:
+      - path:
+          prefix: /v1
+        backend:
+          service:
+            name: ai-gateway
+            port: 80

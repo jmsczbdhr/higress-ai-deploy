@@ -1,0 +1,48 @@
+# 通义千问 (阿里云 DashScope) 配置示例
+# 使用 OpenAI 协议访问通义千问
+
+apiVersion: v1
+kind: Secret
+metadata:
+  name: dashscope-secret
+type: Opaque
+data:
+  apiKey: <base64-encoded-api-key>  # 你的 DashScope API Key
+---
+apiVersion: ai.higress.io/v1alpha1
+kind: AIProvider
+metadata:
+  name: tongyi
+spec:
+  type: dashscope
+  dashscope:
+    apiKey:
+      secretRef:
+        name: dashscope-secret
+        key: apiKey
+---
+apiVersion: ai.higress.io/v1alpha1
+kind: AIRoute
+metadata:
+  name: tongyi
+spec:
+  match:
+    - path:
+        prefix: /v1
+  provider:
+    name: tongyi
+---
+apiVersion: networking.higress.io/v1
+kind: Mcp
+metadata:
+  name: tongyi-proxy
+spec:
+  domain: "*"
+  http:
+    matchRules:
+      - path:
+          prefix: /v1
+        backend:
+          service:
+            name: ai-gateway
+            port: 80

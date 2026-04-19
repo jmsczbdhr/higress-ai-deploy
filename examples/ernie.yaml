@@ -1,0 +1,53 @@
+# 文心一言 (百度 Ernie) 配置示例
+# 使用 OpenAI 协议访问文心一言
+
+apiVersion: v1
+kind: Secret
+metadata:
+  name: ernie-secret
+type: Opaque
+data:
+  apiKey: <base64-encoded-api-key>
+  secretKey: <base64-encoded-secret-key>
+---
+apiVersion: ai.higress.io/v1alpha1
+kind: AIProvider
+metadata:
+  name: ernie
+spec:
+  type: ernie
+  ernie:
+    apiKey:
+      secretRef:
+        name: ernie-secret
+        key: apiKey
+    secretKey:
+      secretRef:
+        name: ernie-secret
+        key: secretKey
+---
+apiVersion: ai.higress.io/v1alpha1
+kind: AIRoute
+metadata:
+  name: ernie
+spec:
+  match:
+    - path:
+        prefix: /v1
+  provider:
+    name: ernie
+---
+apiVersion: networking.higress.io/v1
+kind: Mcp
+metadata:
+  name: ernie-proxy
+spec:
+  domain: "*"
+  http:
+    matchRules:
+      - path:
+          prefix: /v1
+        backend:
+          service:
+            name: ai-gateway
+            port: 80

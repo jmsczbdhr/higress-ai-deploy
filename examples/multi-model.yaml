@@ -1,0 +1,101 @@
+# 多模型提供商配置示例
+# 同时配置 OpenAI、Anthropic、通义千问
+# 根据模型名称自动路由到不同提供商
+
+# ========== OpenAI ==========
+apiVersion: v1
+kind: Secret
+metadata:
+  name: openai-secret
+type: Opaque
+data:
+  apiKey: <base64-encoded-openai-key>
+---
+apiVersion: ai.higress.io/v1alpha1
+kind: AIProvider
+metadata:
+  name: openai
+spec:
+  type: openai
+  openai:
+    apiKey:
+      secretRef:
+        name: openai-secret
+        key: apiKey
+---
+# ========== Anthropic ==========
+apiVersion: v1
+kind: Secret
+metadata:
+  name: anthropic-secret
+type: Opaque
+data:
+  apiKey: <base64-encoded-anthropic-key>
+---
+apiVersion: ai.higress.io/v1alpha1
+kind: AIProvider
+metadata:
+  name: anthropic
+spec:
+  type: anthropic
+  anthropic:
+    apiKey:
+      secretRef:
+        name: anthropic-secret
+        key: apiKey
+---
+# ========== 通义千问 (DashScope) ==========
+apiVersion: v1
+kind: Secret
+metadata:
+  name: dashscope-secret
+type: Oopaque
+data:
+  apiKey: <base64-encoded-dashscope-key>
+---
+apiVersion: ai.higress.io/v1alpha1
+kind: AIProvider
+metadata:
+  name: dashscope
+spec:
+  type: dashscope
+  dashscope:
+    apiKey:
+      secretRef:
+        name: dashscope-secret
+        key: apiKey
+---
+# ========== AI 路由 - 根据模型名称分发 ==========
+apiVersion: ai.higress.io/v1alpha1
+kind: AIRoute
+metadata:
+  name: multi-model
+spec:
+  defaultProvider: openai
+  routes:
+    - match:
+        model:
+          prefix: claude
+      provider:
+        name: anthropic
+    - match:
+        model:
+          prefix: qwen
+      provider:
+        name: dashscope
+---
+# ========== Higress 入口配置 ==========
+apiVersion: networking.higress.io/v1
+kind: Mcp
+metadata:
+  name: ai-gateway
+spec:
+  domain: "*"
+  http:
+    matchRules:
+      - path:
+          prefix: /v1
+        backend:
+          service:
+            name: ai-gateway
+            port: 80

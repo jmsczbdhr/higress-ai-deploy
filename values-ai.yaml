@@ -1,0 +1,47 @@
+# Higress AI 网关 Helm 值文件
+# 启用 AI 网关相关功能
+
+enableIstio: false
+
+# 启用 AI 扩展
+aiGateway:
+  enabled: true
+  image:
+    repository: higress-registry.cn-hangzhou.cr.aliyuncs.com/higress/ai-gateway
+    tag: latest
+    pullPolicy: IfNotPresent
+
+controller:
+  enabled: true
+  replicaCount: 1
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+gateway:
+  enabled: true
+  replicaCount: 1
+  type: LoadBalancer
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 1000m
+      memory: 512Mi
+
+# 启用控制台
+console:
+  enabled: true
+  image:
+    repository: higress-registry.cn-hangzhou.cr.aliyuncs.com/higress/console
+    tag: latest
+
+# 启用 prometheus 监控
+monitoring:
+  prometheus:
+    enabled: true
